@@ -7,6 +7,11 @@ import {
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import ApiSettings from './ApiSettings';
+import SettingsMenu, {SettingsIcon} from './SettingsMenu';
+import SettingsScreen from './SettingsScreen';
+import NotificationSettings from './Notifications';
+
 const STORAGE_KEY = 'finance_transactions';
 
 const demoTransactions = [
@@ -176,7 +181,12 @@ export default function App() {
             Manage your money with confidence
           </Text>
 
-          {screen === 'home' ? (
+          {screen === 'home' && <SettingsIcon onPress={() => navigate('settings')} />}
+          {screen === 'settings' ? <SettingsMenu navigate={navigate} />
+          : screen === 'preferences' ? <SettingsScreen onBack={() => navigate('settings')} />
+          : screen === 'notifications' ? <><NotificationSettings /><Button title="Back to Settings" onPress={() => navigate('settings')} /></>
+          : screen === 'rates' ? <><ApiSettings /><Button title="Back to Settings" onPress={() => navigate('settings')} /></>
+          : screen === 'home' ? (
             <>
               <View style={styles.card}>
                 <Text style={styles.heading}>
