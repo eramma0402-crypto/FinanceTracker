@@ -1,0 +1,11 @@
+import React,{useEffect,useState} from 'react';
+import {View,Text,TouchableOpacity,Platform} from 'react-native';
+import * as Notifications from 'expo-notifications';
+if(Platform.OS!=='web') Notifications.setNotificationHandler({handleNotification:async()=>({shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:false})});
+export default function NotificationSettings(){
+ const [status,setStatus]=useState('Not configured'),[granted,setGranted]=useState(false),[received,setReceived]=useState('');
+ useEffect(()=>{if(Platform.OS==='web')return;const sub=Notifications.addNotificationReceivedListener(n=>setReceived(n.request.content.body||''));return()=>sub.remove();},[]);
+ async function configure(){try{if(Platform.OS==='web'){setStatus('Use Android or iOS for native notifications');return;}if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('finance',{name:'Finance reminders',importance:Notifications.AndroidImportance.HIGH});const p=await Notifications.requestPermissionsAsync();setGranted(p.granted);setStatus(p.granted?'Permission granted — notifications configured':'Permission denied');}catch(e){setStatus(e.message);}}
+ async function test(){try{if(!granted)return;await Notifications.scheduleNotificationAsync({content:{title:'FinanceTracker',body:'Test notification: remember to review your budget.',sound:true},trigger:Platform.OS==='android'?{channelId:'finance'}:null});setStatus('Test notification scheduled');}catch(e){setStatus(e.message);}}
+ return <View style={{padding:16,backgroundColor:'white',borderRadius:16}}><Text style={{fontSize:22,fontWeight:'bold'}}>Notifications</Text><Text style={{paddingVertical:12}}>{status}</Text><TouchableOpacity onPress={configure}><Text style={{color:'#15803D',padding:12}}>Configure Notifications</Text></TouchableOpacity><TouchableOpacity disabled={!granted} onPress={test}><Text style={{color:granted?'#15803D':'#64748B',padding:12}}>Send Test Notification</Text></TouchableOpacity>{!!received&&<Text>Received: {received}</Text>}</View>;
+}
