@@ -1,9 +1,34 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, SafeAreaView, ScrollView
 } from 'react-native';
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const STORAGE_KEY = 'finance_transactions';
+
+const demoTransactions = [
+  {
+    id: 1,
+    name: 'Salary',
+    amount: 1500,
+    category: 'Income',
+    date: 'December 5, 2026',
+    status: 'Completed',
+    description: 'Monthly salary payment'
+  },
+  {
+    id: 2,
+    name: 'Groceries',
+    amount: -50,
+    category: 'Shopping',
+    date: 'December 6, 2026',
+    status: 'Completed',
+    description: 'Weekly grocery purchase'
+  }
+];
 
 export default function App() {
   const [screen, setScreen] = useState('login');
@@ -13,27 +38,60 @@ export default function App() {
   const [account, setAccount] = useState(null);
   const [message, setMessage] = useState('');
   const [selected, setSelected] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [storedData, setStoredData] = useState('');
+  const [storageStatus, setStorageStatus] = useState('Loading...');
+  const [ready, setReady] = useState(false);
 
-  const transactions = [
-    {
-      id: 1,
-      name: 'Salary',
-      amount: '+$1,500.00',
-      category: 'Income',
-      date: 'December 5, 2026',
-      status: 'Completed',
-      description: 'Monthly salary payment'
-    },
-    {
-      id: 2,
-      name: 'Groceries',
-      amount: '-$50.00',
-      category: 'Shopping',
-      date: 'December 6, 2026',
-      status: 'Completed',
-      description: 'Weekly grocery purchase'
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function loadData() {
+    try {
+      const data = await AsyncStorage.getItem(STORAGE_KEY);
+
+      if (data !== null) {
+        setTransactions(JSON.parse(data));
+        setStorageStatus('Data restored from local storage');
+      } else {
+        setTransactions(demoTransactions);
+        setStorageStatus('Demo data - not saved yet');
+      }
+    } catch (error) {
+      setStorageStatus('Unable to load data');
+    } finally {
+      setReady(true);
     }
-  ];
+  }
+
+  async function saveData() {
+    try {
+      await AsyncStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(transactions)
+      );
+
+      setStorageStatus('Data saved successfully');
+    } catch (error) {
+      setStorageStatus('Storage error: ' + error.message);
+    }
+  }
+
+  async function viewStorage() {
+    try {
+      const data = await AsyncStorage.getItem(STORAGE_KEY);
+
+      setStoredData(
+        data ? JSON.stringify(JSON.parse(data), null, 2)
+          : 'No saved data'
+      );
+
+      navigate('storage');
+    } catch (error) {
+      setStorageStatus('Unable to read local storage');
+    }
+  }
 
   function navigate(next) {
     setScreen(next);
@@ -69,7 +127,9 @@ export default function App() {
       ) {
         navigate('home');
       } else {
-        setMessage('Invalid email or password. Please sign up first.');
+        setMessage(
+          'Invalid email or password. Please sign up first.'
+        );
       }
     }
   }
@@ -77,6 +137,28 @@ export default function App() {
   function openDetails(item) {
     setSelected(item);
     navigate('detail');
+  }
+
+  function money(amount) {
+    return '$' + Math.abs(amount).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  const balance = transactions.reduce(
+    (total, item) => total + item.amount, 0
+  );
+
+  function Button({ title, onPress }) {
+    return (
+      <TouchableOpacity
+        style={styles.button}
+        onPress={onPress}
+      >
+        <Text style={styles.buttonText}>{title}</Text>
+      </TouchableOpacity>
+    );
   }
 
   return (
@@ -102,8 +184,14 @@ export default function App() {
                 </Text>
 
                 <Text style={styles.label}>Total Balance</Text>
-                <Text style={styles.balance}>$1,450.00</Text>
-                <Text style={styles.subtitle}>Demo transactions</Text>
+
+                <Text style={styles.balance}>
+                  {balance < 0 ? '-' : ''}{money(balance)}
+                </Text>
+
+                <Text style={styles.storageStatus}>
+                  {storageStatus}
+                </Text>
               </View>
 
               <Text style={styles.sectionTitle}>
@@ -115,11 +203,10 @@ export default function App() {
                   key={item.id}
                   style={styles.transaction}
                   onPress={() => openDetails(item)}
-                  accessibilityLabel={'View details for ' + item.name}
                 >
                   <View style={styles.transactionIcon}>
                     <Text style={styles.iconText}>
-                      {item.id === 1 ? '+' : '-'}
+                      {item.amount >= 0 ? '+' : '-'}
                     </Text>
                   </View>
 
@@ -133,20 +220,64 @@ export default function App() {
                   </View>
 
                   <Text style={styles.amount}>
-                    {item.amount}
+                    {item.amount >= 0 ? '+' : '-'}
+                    {money(item.amount)}
                   </Text>
 
                   <Text style={styles.arrow}>›</Text>
                 </TouchableOpacity>
               ))}
 
-              <TouchableOpacity
-                style={styles.button}
+              {ready && (
+                <>
+                  <Button title="Save Data" onPress={saveData} />
+
+                  <Button
+                    title="View Local Storage"
+                    onPress={viewStorage}
+                  />
+
+                  <Button
+                    title="Restore Saved Data"
+                    onPress={loadData}
+                  />
+                </>
+              )}
+
+              <Button
+                title="Log Out"
                 onPress={() => navigate('login')}
-              >
-                <Text style={styles.buttonText}>Log Out</Text>
-              </TouchableOpacity>
+              />
             </>
+
+          ) : screen === 'storage' ? (
+
+            <View style={styles.card}>
+              <Text style={styles.heading}>
+                Local Storage
+              </Text>
+
+              <Text style={styles.storageStatus}>
+                AsyncStorage - Saved Data
+              </Text>
+
+              <Text style={styles.label}>Storage Key</Text>
+
+              <Text style={styles.detailValue}>
+                {STORAGE_KEY}
+              </Text>
+
+              <View style={styles.jsonBox}>
+                <Text selectable style={styles.jsonText}>
+                  {storedData}
+                </Text>
+              </View>
+
+              <Button
+                title="Back to Home"
+                onPress={() => navigate('home')}
+              />
+            </View>
 
           ) : screen === 'detail' && selected ? (
 
@@ -154,7 +285,9 @@ export default function App() {
               <TouchableOpacity
                 onPress={() => navigate('home')}
               >
-                <Text style={styles.back}>‹ Back to Home</Text>
+                <Text style={styles.back}>
+                  ‹ Back to Home
+                </Text>
               </TouchableOpacity>
 
               <Text style={styles.heading}>
@@ -166,7 +299,8 @@ export default function App() {
               </Text>
 
               <Text style={styles.balance}>
-                {selected.amount}
+                {selected.amount >= 0 ? '+' : '-'}
+                {money(selected.amount)}
               </Text>
 
               {[
@@ -181,14 +315,10 @@ export default function App() {
                 </View>
               ))}
 
-              <TouchableOpacity
-                style={styles.button}
+              <Button
+                title="Back to Home"
                 onPress={() => navigate('home')}
-              >
-                <Text style={styles.buttonText}>
-                  Back to Home
-                </Text>
-              </TouchableOpacity>
+              />
             </View>
 
           ) : (
@@ -206,7 +336,6 @@ export default function App() {
                   <TextInput
                     style={styles.input}
                     placeholder="Enter your username"
-                    placeholderTextColor="#94A3B8"
                     value={username}
                     onChangeText={setUsername}
                   />
@@ -214,10 +343,10 @@ export default function App() {
               )}
 
               <Text style={styles.label}>Email</Text>
+
               <TextInput
                 style={styles.input}
                 placeholder="Enter your email"
-                placeholderTextColor="#94A3B8"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
@@ -225,10 +354,10 @@ export default function App() {
               />
 
               <Text style={styles.label}>Password</Text>
+
               <TextInput
                 style={styles.input}
                 placeholder="Enter your password"
-                placeholderTextColor="#94A3B8"
                 secureTextEntry
                 value={password}
                 onChangeText={setPassword}
@@ -244,14 +373,10 @@ export default function App() {
                 </Text>
               )}
 
-              <TouchableOpacity
-                style={styles.button}
+              <Button
+                title={screen === 'login' ? 'Log In' : 'Sign Up'}
                 onPress={handleSubmit}
-              >
-                <Text style={styles.buttonText}>
-                  {screen === 'login' ? 'Log In' : 'Sign Up'}
-                </Text>
-              </TouchableOpacity>
+              />
 
               <TouchableOpacity
                 onPress={() =>
@@ -450,6 +575,26 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontWeight: '600',
     marginTop: 5
+  },
+  storageStatus: {
+    color: '#15803D',
+    backgroundColor: '#DCFCE7',
+    padding: 12,
+    borderRadius: 8,
+    fontSize: 13,
+    marginVertical: 12,
+    textAlign: 'center'
+  },
+  jsonBox: {
+    backgroundColor: '#F1F5F9',
+    padding: 12,
+    borderRadius: 10,
+    marginTop: 15
+  },
+  jsonText: {
+    fontSize: 12,
+    color: '#334155',
+    lineHeight: 19
   },
   footer: {
     textAlign: 'center',
