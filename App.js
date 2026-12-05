@@ -1,35 +1,460 @@
-import { StyleSheet, Text, View } from 'react-native';
 
-// You can import supported modules from npm
-import { Card } from 'react-native-paper';
-
-// or any files within the Snack
-import AssetExample from './components/AssetExample';
+import React, { useState } from 'react';
+import {
+  View, Text, TextInput, TouchableOpacity,
+  StyleSheet, SafeAreaView, ScrollView
+} from 'react-native';
 
 export default function App() {
+  const [screen, setScreen] = useState('login');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [account, setAccount] = useState(null);
+  const [message, setMessage] = useState('');
+  const [selected, setSelected] = useState(null);
+
+  const transactions = [
+    {
+      id: 1,
+      name: 'Salary',
+      amount: '+$1,500.00',
+      category: 'Income',
+      date: 'December 5, 2026',
+      status: 'Completed',
+      description: 'Monthly salary payment'
+    },
+    {
+      id: 2,
+      name: 'Groceries',
+      amount: '-$50.00',
+      category: 'Shopping',
+      date: 'December 6, 2026',
+      status: 'Completed',
+      description: 'Weekly grocery purchase'
+    }
+  ];
+
+  function navigate(next) {
+    setScreen(next);
+    setMessage('');
+    setPassword('');
+  }
+
+  function handleSubmit() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setMessage('Enter a valid email address.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage('Password must contain at least 8 characters.');
+      return;
+    }
+
+    if (screen === 'signup') {
+      if (!username.trim()) {
+        setMessage('Enter your username.');
+        return;
+      }
+
+      setAccount({ username, email, password });
+      navigate('login');
+      setMessage('Account created successfully!');
+    } else {
+      if (
+        account &&
+        account.email === email &&
+        account.password === password
+      ) {
+        navigate('home');
+      } else {
+        setMessage('Invalid email or password. Please sign up first.');
+      }
+    }
+  }
+
+  function openDetails(item) {
+    setSelected(item);
+    navigate('detail');
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.paragraph}>
-        Change code in the editor and watch it change on your phone! Save to get a shareable url.
-      </Text>
-      <Card>
-        <AssetExample />
-      </Card>
-    </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.content}>
+
+          <View style={styles.logo}>
+            <Text style={styles.logoText}>$</Text>
+          </View>
+
+          <Text style={styles.brand}>FinanceTracker</Text>
+
+          <Text style={styles.subtitle}>
+            Manage your money with confidence
+          </Text>
+
+          {screen === 'home' ? (
+            <>
+              <View style={styles.card}>
+                <Text style={styles.heading}>
+                  Welcome, {account?.username}!
+                </Text>
+
+                <Text style={styles.label}>Total Balance</Text>
+                <Text style={styles.balance}>$1,450.00</Text>
+                <Text style={styles.subtitle}>Demo transactions</Text>
+              </View>
+
+              <Text style={styles.sectionTitle}>
+                Recent Transactions
+              </Text>
+
+              {transactions.map(item => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.transaction}
+                  onPress={() => openDetails(item)}
+                  accessibilityLabel={'View details for ' + item.name}
+                >
+                  <View style={styles.transactionIcon}>
+                    <Text style={styles.iconText}>
+                      {item.id === 1 ? '+' : '-'}
+                    </Text>
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.transactionName}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.small}>
+                      {item.category}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.amount}>
+                    {item.amount}
+                  </Text>
+
+                  <Text style={styles.arrow}>›</Text>
+                </TouchableOpacity>
+              ))}
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={() => navigate('login')}
+              >
+                <Text style={styles.buttonText}>Log Out</Text>
+              </TouchableOpacity>
+            </>
+
+          ) : screen === 'detail' && selected ? (
+
+            <View style={styles.card}>
+              <TouchableOpacity
+                onPress={() => navigate('home')}
+              >
+                <Text style={styles.back}>‹ Back to Home</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.heading}>
+                Transaction Details
+              </Text>
+
+              <Text style={styles.detailName}>
+                {selected.name}
+              </Text>
+
+              <Text style={styles.balance}>
+                {selected.amount}
+              </Text>
+
+              {[
+                ['Category', selected.category],
+                ['Date', selected.date],
+                ['Status', selected.status],
+                ['Description', selected.description]
+              ].map(([label, value]) => (
+                <View key={label} style={styles.detailRow}>
+                  <Text style={styles.small}>{label}</Text>
+                  <Text style={styles.detailValue}>{value}</Text>
+                </View>
+              ))}
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={() => navigate('home')}
+              >
+                <Text style={styles.buttonText}>
+                  Back to Home
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+          ) : (
+
+            <View style={styles.card}>
+              <Text style={styles.heading}>
+                {screen === 'login'
+                  ? 'Welcome Back'
+                  : 'Create Account'}
+              </Text>
+
+              {screen === 'signup' && (
+                <>
+                  <Text style={styles.label}>Username</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter your username"
+                    placeholderTextColor="#94A3B8"
+                    value={username}
+                    onChangeText={setUsername}
+                  />
+                </>
+              )}
+
+              <Text style={styles.label}>Email</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your email"
+                placeholderTextColor="#94A3B8"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={setEmail}
+              />
+
+              <Text style={styles.label}>Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your password"
+                placeholderTextColor="#94A3B8"
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+
+              {!!message && (
+                <Text style={[
+                  styles.message,
+                  message.includes('successfully') &&
+                  { color: '#16A34A' }
+                ]}>
+                  {message}
+                </Text>
+              )}
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handleSubmit}
+              >
+                <Text style={styles.buttonText}>
+                  {screen === 'login' ? 'Log In' : 'Sign Up'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() =>
+                  navigate(screen === 'login' ? 'signup' : 'login')
+                }
+              >
+                <Text style={styles.link}>
+                  {screen === 'login'
+                    ? "Don't have an account? Sign Up"
+                    : 'Already have an account? Log In'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <Text style={styles.footer}>
+            FinanceTracker © 2026
+          </Text>
+
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    backgroundColor: '#ecf0f1',
-    padding: 8,
+    backgroundColor: '#F0FDF4'
   },
-  paragraph: {
-    margin: 24,
-    fontSize: 18,
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center'
+  },
+  content: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    padding: 24
+  },
+  logo: {
+    width: 70,
+    height: 70,
+    borderRadius: 22,
+    backgroundColor: '#15803D',
+    alignSelf: 'center',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 15
+  },
+  logoText: {
+    color: '#FFFFFF',
+    fontSize: 38,
+    fontWeight: 'bold'
+  },
+  brand: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#14532D',
+    textAlign: 'center'
+  },
+  subtitle: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 20
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: '#DCFCE7'
+  },
+  heading: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#0F172A',
+    marginBottom: 24,
+    textAlign: 'center'
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#334155',
+    marginBottom: 8
+  },
+  input: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 16,
+    color: '#0F172A',
+    fontSize: 14
+  },
+  button: {
+    backgroundColor: '#15803D',
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 12
+  },
+  buttonText: {
+    color: '#FFFFFF',
     fontWeight: 'bold',
     textAlign: 'center',
+    fontSize: 16
   },
+  link: {
+    color: '#15803D',
+    textAlign: 'center',
+    marginTop: 22,
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  message: {
+    color: '#DC2626',
+    fontSize: 13,
+    marginBottom: 10
+  },
+  balance: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#15803D',
+    marginVertical: 10
+  },
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: 'bold',
+    color: '#14532D',
+    marginTop: 22,
+    marginBottom: 12
+  },
+  transaction: {
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+    borderRadius: 12,
+    marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#DCFCE7'
+  },
+  transactionIcon: {
+    backgroundColor: '#DCFCE7',
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10
+  },
+  iconText: {
+    color: '#15803D',
+    fontSize: 22,
+    fontWeight: 'bold'
+  },
+  transactionName: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#0F172A'
+  },
+  small: {
+    color: '#64748B',
+    fontSize: 12
+  },
+  amount: {
+    color: '#15803D',
+    fontSize: 13,
+    fontWeight: 'bold'
+  },
+  arrow: {
+    fontSize: 30,
+    color: '#15803D',
+    marginLeft: 10
+  },
+  back: {
+    color: '#15803D',
+    fontWeight: 'bold',
+    marginBottom: 22
+  },
+  detailName: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#0F172A'
+  },
+  detailRow: {
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0'
+  },
+  detailValue: {
+    fontSize: 15,
+    color: '#0F172A',
+    fontWeight: '600',
+    marginTop: 5
+  },
+  footer: {
+    textAlign: 'center',
+    color: '#94A3B8',
+    marginTop: 25,
+    fontSize: 12
+  }
 });
