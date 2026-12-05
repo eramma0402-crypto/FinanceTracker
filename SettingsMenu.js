@@ -1,0 +1,4 @@
+import React from 'react';
+import {View,Text,TouchableOpacity} from 'react-native';
+export function SettingsIcon({onPress}){return <TouchableOpacity accessibilityLabel="Open settings menu" onPress={onPress} style={{alignSelf:'flex-end',padding:12}}><Text style={{fontSize:28,color:'#15803D'}}>⚙</Text></TouchableOpacity>;}
+export default function SettingsMenu({navigate}){return <View style={{padding:20,backgroundColor:'white',borderRadius:16}}><Text style={{fontSize:24,fontWeight:'bold'}}>Settings</Text>{[['Preferences','preferences'],['Notifications','notifications'],['Exchange Rates','rates'],['Back to Home','home']].map(([label,target])=><TouchableOpacity key={target} onPress={()=>navigate(target)} style={{paddingVertical:18,borderBottomWidth:1,borderColor:'#DCFCE7'}}><Text style={{fontSize:17,color:'#14532D'}}>{label} ›</Text></TouchableOpacity>)}</View>;}
